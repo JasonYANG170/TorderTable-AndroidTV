@@ -1,0 +1,50 @@
+name: Build Android TV kernel
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi libelf-dev libssl-dev kmod zstd
+      - name: Download pinned AOSP Clang
+        run: |
+          archive="$RUNNER_TEMP/clang-r383902b-linux-x86.tar.zst"
+          curl --fail --location --retry 3 \
+            'https://github.com/JasonYANG170/TorderTable-AndroidTV/releases/download/build-inputs-v1/clang-r383902b-linux-x86.tar.zst' \
+            --output "$archive"
+          echo "53274a80b3a76d892c9305e739eeaf204cb8620b9d7a3827bd693f67be9706ca  $archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/prebuilts/clang/host/linux-x86"
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP/prebuilts/clang/host/linux-x86"
+          rm -- "$archive"
+      - name: Compile kernel and modules
+        run: |
+          export R10D_ANDROID11_PREBUILTS="$RUNNER_TEMP/prebuilts"
+          export R10D_KERNEL_WORK="$RUNNER_TEMP/kernel-build"
+          export R10D_KERNEL_SOURCE="$RUNNER_TEMP/kernel"
+          export R10D_UWE5621_SOURCE="$RUNNER_TEMP/uwe5621"
+          export R10D_KERNEL_JOBS=4
+          bash AndroidTV14/build-kernel.sh --uwe5621
+          export PATH="$R10D_ANDROID11_PREBUILTS/clang/host/linux-x86/clang-r383902b/bin:$PATH"
+          make -C "$R10D_KERNEL_SOURCE" O="$R10D_KERNEL_WORK/obj" ARCH=arm64 \
+            LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- \
+            LOCALVERSION= TARGET_BUILD_VARIANT=user INSTALL_MOD_PATH="$RUNNER_TEMP/modules" modules_install
+          mkdir -p output
+          cp "$R10D_KERNEL_WORK/obj/arch/arm64/boot/Image" "$R10D_KERNEL_WORK/obj/Module.symvers" output/
+          cp "$R10D_KERNEL_WORK/obj/.config" output/kernel.config
+          tar --zstd --exclude=build --exclude=source \
+            -cf output/modules.tar.zst -C "$RUNNER_TEMP/modules" lib/modules
+          (cd output && sha256sum Image Module.symvers kernel.config modules.tar.zst > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r10d-android-tv-kernel
+          path: output/
+          if-no-files-found: error
+          compression-level: 0

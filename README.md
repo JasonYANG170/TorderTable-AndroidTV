@@ -14,6 +14,12 @@ GApps 版本提供 Google Play 服务和电视设置向导。浮动遥控器支�
 
 ## 构建
 
+### GitHub Actions
+
+手动运行 **Build Android TV kernel**。工作流从 `build-inputs-v1` 下载并核验 AOSP Clang，构建启用 UWE5621 兼容补丁的内核和配套模块。完整 Android TV 系统及板级整盘封装使用下方的本地流程。
+
+### 本地构建
+
 在 x86-64 Linux 或 WSL Ubuntu 中运行。将 AOSP 源码和编译目录放在 Linux 文件系统上。通过 `R10D_TV14_INPUTS` 可指定已有的 R10D 板级输入目录。
 
 ~~~bash
