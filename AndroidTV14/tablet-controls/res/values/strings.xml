@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Tablet remote</string>
+    <string name="open_pad">Remote</string>
+    <string name="collapse">Minimize remote</string>
+    <string name="drag">Move remote</string>
+    <string name="up">Up</string>
+    <string name="down">Down</string>
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="select">OK</string>
+    <string name="back">Back</string>
+    <string name="home">Home</string>
+    <string name="apps">Apps</string>
+</resources>

@@ -1,0 +1,18 @@
+From: Connor O'Brien <connoro@google.com>
+Subject: security: selinux: allow per-file labeling for bpffs
+
+Backport the bpffs genfs labeling change to Rockchip 4.19.193.
+Upstream: 4ca54d3d3022ce27170b50e4bdecc3a42f05dbdc
+Android Common backport: d52ac987ad2ae16ff313d7fb6185bc412cb221a4
+
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -872,6 +872,7 @@ static int selinux_set_mnt_opts(struct super_block *sb,
+ 	    !strcmp(sb->s_type->name, "sysfs") ||
+ 	    !strcmp(sb->s_type->name, "pstore") ||
+ 	    !strcmp(sb->s_type->name, "binder") ||
++	    !strcmp(sb->s_type->name, "bpf") ||
+ 	    !strcmp(sb->s_type->name, "cgroup") ||
+ 	    !strcmp(sb->s_type->name, "cgroup2"))
+ 		sbsec->flags |= SE_SBGENFS;
